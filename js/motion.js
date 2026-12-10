@@ -1,10 +1,10 @@
-/* V5: visible, replayable viewport choreography. Scope: below the approved hero. */
+/* V5: stable, one-time viewport choreography. Scope: below the approved hero. */
 (function(){'use strict';
 function init(){
  const root=document.querySelector('.gd-home'); if(!root)return;
  const pref=matchMedia('(prefers-reduced-motion: reduce)');
  const q=(s,r=root)=>r.querySelector(s), qa=(s,r=root)=>Array.from(r.querySelectorAll(s));
- const plans=new Map(), active=new Map(), visible=new Set();
+ const plans=new Map(), active=new Map(), played=new Set();
  const ease='cubic-bezier(.16,1,.3,1)';
  const add=(el,kind,delay=0)=>{if(el&&!plans.has(el)){plans.set(el,{kind,delay});el.classList.add('v5-target');}};
  // Headline word groups reveal within their own masks; preserve original semantic text.
@@ -28,7 +28,7 @@ function init(){
  const a=el.animate(frames,{duration:1050,easing:ease,fill:'backwards',...opts});bucket.push(a);return a;
  }
  function stop(el){(active.get(el)||[]).forEach(a=>a.cancel());active.delete(el);}
- function enter(el){if(pref.matches||document.hidden)return;stop(el);const {kind,delay}=plans.get(el);const a=[];active.set(el,a);el.classList.add('v5-playing');
+ function enter(el){if(pref.matches||document.hidden||played.has(el))return;played.add(el);observer.unobserve(el);const {kind,delay}=plans.get(el);const a=[];active.set(el,a);el.classList.add('v5-playing');
  const rise=[{opacity:0,transform:'translate3d(0,75px,0)'},{opacity:1,transform:'translate3d(0,0,0)'}];
  if(kind==='headline'){qa('.v5-line',el).forEach((n,i)=>run(n,[{transform:'translate3d(0,115%,0) rotate(4deg)',opacity:.1},{transform:'translate3d(0,0,0) rotate(0deg)',opacity:1}],{duration:1250,delay:i*180},a));}
  else if(kind==='wipe'){run(el,[{clipPath:'inset(0 100% 0 0)',opacity:.2},{clipPath:'inset(0 0% 0 0)',opacity:1}],{duration:950},a);}
@@ -40,13 +40,15 @@ function init(){
  }
  const paths=qa('.gd-market-graphic svg path[stroke-dasharray]');paths.forEach(p=>{p.classList.add('gd-market-return');p.setAttribute('pathLength','1');});qa('.gd-market-route').forEach(p=>p.setAttribute('pathLength','1'));
  const process=q('.gd-process-list');if(process)process.style.setProperty('--gd-progress','1');
- const observer=new IntersectionObserver(entries=>{for(const e of entries){const el=e.target;if(e.isIntersecting){if(!visible.has(el)){visible.add(el);enter(el);}}else{visible.delete(el);stop(el);el.classList.remove('v5-playing');}}},{threshold:0.06,rootMargin:'0px 0px -7% 0px'});
+ // Never cancel or replay a reveal when its own transform or clipping changes intersection.
+ const observer=new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting)enter(e.target);}},{threshold:0.06,rootMargin:'0px 0px -7% 0px'});
  plans.forEach((_,e)=>observer.observe(e));
- const decorative=qa('.gd-channel-art,.gd-industry-art,.gd-service-visual,.gd-founder-mark,.gd-market-graphic');const decor=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('v5-live',e.isIntersecting)),{threshold:.12});decorative.forEach(e=>decor.observe(e));
- let raf=0;function frame(){raf=0;const H=innerHeight;if(pref.matches)return;for(const el of decorative){if(!el.classList.contains('v5-live'))continue;const r=el.getBoundingClientRect();const p=Math.max(-1,Math.min(1,(H/2-r.top-r.height/2)/(H*.65)));el.style.setProperty('--v5-parallax',(p*55).toFixed(1)+'px');el.style.setProperty('--v5-turn',(p*26).toFixed(1)+'deg');}}function schedule(){if(!raf)raf=requestAnimationFrame(frame);}addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule,{passive:true});
- pref.addEventListener?.('change',()=>{plans.forEach((_,el)=>stop(el));if(!pref.matches)visible.forEach(enter);});
- root.addEventListener('focusin',e=>{for(const el of plans.keys())if(el.contains(e.target))stop(el);});
+ const decorative=qa('.gd-channel-art,.gd-industry-art,.gd-service-visual,.gd-founder-mark,.gd-market-graphic');const decor=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('v5-live');decor.unobserve(e.target);}}),{threshold:.12});decorative.forEach(e=>decor.observe(e));
+ let raf=0;function frame(){raf=0;const H=innerHeight;if(pref.matches)return;for(const el of decorative){if(!el.classList.contains('v5-live'))continue;const r=el.getBoundingClientRect();if(r.bottom<0||r.top>H)continue;const p=Math.max(-1,Math.min(1,(H/2-r.top-r.height/2)/(H*.65)));el.style.setProperty('--v5-parallax',(p*55).toFixed(1)+'px');el.style.setProperty('--v5-turn',(p*26).toFixed(1)+'deg');}}function schedule(){if(!raf)raf=requestAnimationFrame(frame);}addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule,{passive:true});
+ pref.addEventListener?.('change',()=>{if(pref.matches){plans.forEach((_,el)=>{stop(el);el.classList.remove('v5-playing');});}else{plans.forEach((_,el)=>{if(!played.has(el)){observer.unobserve(el);observer.observe(el);}});schedule();}});
+ root.addEventListener('focusin',e=>{for(const el of plans.keys())if(el.contains(e.target)){played.add(el);observer.unobserve(el);stop(el);}});
  root.addEventListener('click',e=>{const b=e.target.closest('[data-direction],[data-market-info],.gd-service-trigger');if(!b||pref.matches)return;const sel=b.matches('.gd-service-trigger')?'#gd-service-number,#gd-service-label':'.gd-market-copy,.gd-market-note';qa(sel).forEach(n=>run(n,[{opacity:.1,transform:'translateY(22px)'},{opacity:1,transform:'translateY(0)'}],{duration:700}));});
- root.dataset.motionVersion='5';schedule();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!pref.matches){plans.forEach((_,el)=>{if(!played.has(el)){observer.unobserve(el);observer.observe(el);}});}});
+ root.dataset.motionVersion='6';schedule();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();})();
