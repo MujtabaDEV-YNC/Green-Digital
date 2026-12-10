@@ -1,0 +1,56 @@
+/* Green Digital — design tokens (shared by every future phase) */
+:root {
+  /* Palette */
+  --c-obsidian: #080d0c;
+  --c-obsidian-2: #0b1312;
+  --c-forest: #102720;
+  --c-emerald: #178568;
+  --c-emerald-soft: #2a9c7e;
+  --c-gold: #c6ad82;
+  --c-gold-soft: #d9c7a5;
+  --c-ivory: #f4f3ed;
+  --c-sage: #9cafa5;
+
+  --c-text: var(--c-ivory);
+  --c-text-2: rgba(244, 243, 237, 0.72);
+  --c-text-3: rgba(244, 243, 237, 0.5);
+  --c-line: rgba(198, 173, 130, 0.22);
+  --c-line-soft: rgba(244, 243, 237, 0.1);
+  --c-surface: rgba(11, 19, 18, 0.86);
+
+  /* Type */
+  --f-display: 'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --f-body: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --fs-display: clamp(2.5rem, 0.7rem + 3.7vw, 5.2rem);
+  --fs-h2: clamp(1.6rem, 1.1rem + 1.6vw, 2.6rem);
+  --fs-lede: clamp(0.98rem, 0.92rem + 0.25vw, 1.12rem);
+  --fs-body: 0.95rem;
+  --fs-small: 0.82rem;
+  --fs-label: 0.7rem;
+  --track-label: 0.22em;
+  --track-tight: -0.035em;
+
+  /* Space */
+  --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem;
+  --s-6: 2rem; --s-7: 3rem; --s-8: 4rem; --s-9: 6rem;
+  --gutter: clamp(1.25rem, 0.6rem + 2.8vw, 3.5rem);
+  --nav-h: 84px;
+
+  /* Shape */
+  --r-1: 2px;
+  --r-2: 4px;
+  --hairline: 1px solid var(--c-line);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-soft: cubic-bezier(0.33, 1, 0.68, 1);
+  --d-fast: 220ms;
+  --d-mid: 520ms;
+  --d-slow: 1100ms;
+  --d-reveal: 1300ms;
+
+  --z-stage: 0; --z-content: 10; --z-nav: 50; --z-panel: 80; --z-loader: 30;
+}
+
+@media (max-width: 900px) { :root { --nav-h: 68px; } }
